@@ -1,0 +1,80 @@
+# Local development stack (synthetic data only).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wasla}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wasla}
+      POSTGRES_DB: ${POSTGRES_DB:-wasla}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # creates the non-owner runtime role `wasla_app` on first start (RLS does not apply to superusers)
+      - ./infrastructure/postgres/init-app-role.sql:/docker-entrypoint-initdb.d/10-init-app-role.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wasla} -d ${POSTGRES_DB:-wasla}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    # migrations run as the schema OWNER; the server itself runs as the restricted role (DATABASE_URL)
+    command: sh -c "DATABASE_URL=$$MIGRATE_DATABASE_URL python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    env_file: [.env]
+    volumes:
+      - ./backend:/app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/v1/health/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  worker:
+    build: ./backend
+    command: celery -A config worker -l info
+    env_file: [.env]
+    volumes:
+      - ./backend:/app
+    depends_on:
+      backend: {condition: service_healthy}
+
+  beat:
+    build: ./backend
+    command: celery -A config beat -l info
+    env_file: [.env]
+    volumes:
+      - ./backend:/app
+    depends_on:
+      backend: {condition: service_healthy}
+
+  frontend:
+    build: ./frontend
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8000
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend: {condition: service_healthy}
+
+volumes:
+  pgdata:
+  frontend_node_modules:

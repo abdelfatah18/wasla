@@ -1,0 +1,12 @@
+line-length = 120
+target-version = "py312"
+exclude = ["migrations", ".venv"]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ"]
+ignore = ["S101"]
+
+[lint.per-file-ignores]
+"apps/accounts/emails.py" = ["E501"]
+"apps/workspaces/services.py" = ["E501"]
+"tests/*" = ["S105", "S106", "E501"]

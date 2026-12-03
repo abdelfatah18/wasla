@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Design tokens (single source of truth; contrast of these pairs is verified by tests). */
+@theme {
+  --color-navy-900: #0b1f3a;
+  --color-navy-700: #1e3a5f;
+  --color-brand-600: #1d4ed8;
+  --color-brand-700: #1e40af;
+  --color-brand-50: #eff6ff;
+  --color-accent-700: #0e7490;
+  --color-accent-50: #ecfeff;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-line: #64748b;
+  --color-surface: #ffffff;
+  --color-canvas: #f1f5f9;
+  --color-danger-700: #b91c1c;
+  --color-danger-50: #fef2f2;
+  --color-success-700: #15803d;
+  --color-success-50: #f0fdf4;
+  --color-warning-700: #b45309;
+  --color-warning-50: #fffbeb;
+  --color-info-700: #0369a1;
+  --color-info-50: #f0f9ff;
+
+  --font-sans: "Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --radius-card: 0.75rem;
+}
+
+html[lang="ar"] body {
+  font-family: "IBM Plex Sans Arabic", "Inter Variable", system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+/* Directional icons flip in RTL; logos/numerals do not. */
+[dir="rtl"] .icon-flip {
+  transform: scaleX(-1);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
